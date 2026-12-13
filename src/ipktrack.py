@@ -115,28 +115,94 @@ def add_score(courses, args):
 # BAGIAN 2: PLACEHOLDER FITUR LANJUTAN
 
 def calculate_course_score(course):
-    # TODO : Hitung akumulasi nilai terbobot mata kuliah
-    return 0.0
+    total = 0.0
+    for item in course.get("scores", []):
+        total += item["score"] * (item["weight"] / 100.0)
+    return round(total, 2)
 
 
 def get_grade_info(score):
-    # TODO : Konversi nilai angka ke huruf mutu dan indeks
-    return "-", 0.0
+    if score >= 86.0:
+        return "A", 4.0
+    elif score >= 76.0:
+        return "AB", 3.5
+    elif score >= 66.0:
+        return "B", 3.0
+    elif score >= 61.0:
+        return "BC", 2.5
+    elif score >= 56.0:
+        return "C", 2.0
+    elif score >= 41.0:
+        return "D", 1.0
+    else:
+        return "E", 0.0
 
 
 def list_courses(courses):
-    # TODO : Tampilkan daftar mata kuliah beserta nilai & huruf mutu
-    print("[Info] Fitur 'list' sedang dalam tahap pengembangan.")
+    if not courses:
+        print("Belum ada mata kuliah. Gunakan perintah 'add-course' terlebih dahulu.")
+        return
+    
+    header = f"{'No.':<3} | {'Mata Kuliah':<25} | {'SKS':<3} | {'Bobot Terisi':<12} | {'Nilai':<6} | {'Huruf':<5}"
+    separator = "-" * len(header)
+    
+    print(f"\n{header}")
+    print(separator)
+    
+    total_sks = 0
+    for idx, course in enumerate(courses, start=1):
+        sks = course["sks"]
+        total_sks += sks
+        total_score = calculate_course_score(course)
+        total_weight = sum(item["weight"] for item in course["scores"])
+        letter, _ = get_grade_info(total_score)
+        
+        print(
+            f"{idx:<3} | {course['name'][:25]:<25} | {sks:<3} | "
+            f"{total_weight:>10.1f}% | {total_score:>6.2f} | {letter:<5}"
+        )
+    
+    print(separator)
+    print(f"Total Mata Kuliah: {len(courses)} | Total SKS: {total_sks}\n")
 
 
 def calculate_gpa(courses):
-    # TODO : Hitung total SKS dan proyeksi IPK semester
-    print("[Info] Fitur 'gpa' sedang dalam tahap pengembangan.")
+    if not courses:
+        print("Belum ada data mata kuliah untuk menghitung IPK")
+        return
+    
+    total_sks = 0
+    total_quality_points = 0.0
+    
+    for course in courses:
+        sks = course["sks"]
+        total_score = calculate_course_score(course)
+        _, grade_point = get_grade_info(total_score)
+        total_sks += sks
+        total_quality_points += grade_point * sks
+    
+    if total_sks == 0:
+        print("Total SKS tidak valid untuk menghitung IPK")
+        return
+    
+    ipk = total_quality_points / total_sks
+    print(f"Total SKS: {total_sks} | Proyeksi IPK: {ipk:.2f}")
 
 
 def delete_course(courses, args):
-    # TODO : Hapus mata kuliah berdasarkan nomor urut
-    print("[Info] Fitur 'delete' sedang dalam tahap pengembangan.")
+    target = args.strip()
+    if not target or not target.isdigit():
+        print("Masukkan nomor mata kuliah yang valid")
+        return
+    
+    course_no = int(target)
+    if not (1 <= course_no <= len(courses)):
+        print("Mata kuliah tidak ditemukan")
+        return
+    
+    removed = courses.pop(course_no - 1)
+    save_courses(courses)
+    print(f"Mata kuliah nomor {course_no} ({removed['name']}) berhasil dihapus")
 
 
 # MENU & MAIN LOOP CLI
@@ -158,21 +224,21 @@ def main():
     courses = load_courses()
     print("=== IPKTrack CLI ===")
     print("Ketik 'help' untuk melihat daftar perintah.")
-
+    
     while True:
         try:
             raw_input = input("\n> ").strip()
         except (KeyboardInterrupt, EOFError):
             print("\nSampai jumpa!")
             break
-
+        
         if not raw_input:
             continue
-
+        
         parts = raw_input.split(maxsplit=1)
         command = parts[0].lower()
         args = parts[1] if len(parts) > 1 else ""
-
+        
         if command == "add-course":
             add_course(courses, args)
         elif command == "add-score":
